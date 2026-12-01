@@ -339,6 +339,27 @@ header.top3{display:flex;gap:24px;align-items:center;justify-content:space-betwe
 .panel-dual .chart-wrap{flex:1 1 0;min-height:190px;height:auto;}
 .chart-sub{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-family:'Outfit',sans-serif;font-weight:600;font-size:.95rem;color:var(--text);padding-top:10px;border-top:1px solid var(--border);}
 .chart-sub small{font-family:'Figtree',sans-serif;font-weight:500;font-size:.72rem;color:var(--muted);}
+
+/* Panel de motivos del modal */
+.modal-sum{margin:10px 22px 4px;padding:12px 14px 14px;border:1px solid var(--border);border-radius:24px;background:linear-gradient(180deg,#F7F9FC,#fff);}
+.ms-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.ms-title{font-family:'Outfit',sans-serif;font-weight:600;font-size:.95rem;color:var(--text);}
+.ms-hint{font-size:.72rem;color:var(--muted);}
+.ms-hint b{font-family:'JetBrains Mono',monospace;color:var(--text);}
+.ms-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;}
+.msc{border-radius:18px;border:1.5px solid var(--border);background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;user-select:none;transition:border-color .15s,box-shadow .15s;}
+.msc:hover{border-color:var(--k);}
+.msc.on{border-color:var(--k);box-shadow:0 0 0 3px rgba(26,60,120,.08);background:var(--ks);}
+.msc-t{display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msc-d{width:8px;height:8px;border-radius:50%;background:var(--k);flex-shrink:0;}
+.msc-n{display:flex;align-items:baseline;justify-content:space-between;}
+.msc-n b{font-family:'JetBrains Mono',monospace;font-size:1.5rem;line-height:1;color:var(--k);}
+.msc-n span{font-family:'JetBrains Mono',monospace;font-size:.66rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--ks);color:var(--k);}
+.msc.on .msc-n span{background:#fff;}
+.msc-bar{height:5px;border-radius:99px;background:#EEF1F6;overflow:hidden;}
+.msc-bar span{display:block;height:100%;border-radius:99px;background:var(--k);}
+.msc-sub{font-size:.66rem;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--ks);color:var(--k);align-self:flex-start;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msc-sub.none{background:var(--surface2);color:var(--muted);}
 </style>
 </head>
 <body>
@@ -439,6 +460,7 @@ header.top3{display:flex;gap:24px;align-items:center;justify-content:space-betwe
       </select>
       <input class="tab-search" id="modal-search" type="text" placeholder="Buscar SKU..." oninput="renderModal()">
     </div>
+    <div class="modal-sum" id="modal-sum"></div>
     <div class="modal-body">
       <table class="modal-table">
         <thead><tr><th>Fecha</th><th>SKU</th><th>Pick en 0</th><th>Usuario</th><th>Cliente</th><th>Motivo / Obs.</th></tr></thead>
@@ -520,7 +542,7 @@ function toggleConfig() {
 let records = [];
 let efRecords = []; // datos de eficiencia
 
-let modalDep = null, activeTab = 'hoy';
+let modalDep = null, activeTab = 'hoy', modalCat = null; // modalCat: null=todos | nombre de categoría | '__none__'
 let statsTab = 'todo';
 let rankDep = 'TODOS';
 let _pieChart = null, _barDepChart = null;
@@ -1588,7 +1610,7 @@ function openModal(dep) {
   } else if (efBar) {
     efBar.style.display = 'none';
   }
-  modalDep=dep; activeTab='ayer';
+  modalDep=dep; activeTab='ayer'; modalCat=null;
   const mc=DEP_COLOR[dep]||'var(--accent)';
   document.getElementById('modal-box').style.setProperty('--mc',mc);
   document.getElementById('modal-title').innerHTML=`<em>${DEP_NAME[dep]||dep}</em>`;
@@ -1626,6 +1648,69 @@ function populateMonthPicker(pickerId, recs) {
   }).join('');
 }
 
+// Panel de pickeos agrupados por motivo (arriba de la tabla del modal)
+function renderModalSummary(list) {
+  const el = document.getElementById('modal-sum');
+  if (!el) return;
+  const total = list.length;
+  const g = {};
+  list.forEach(r => {
+    const c = r.cat || r.motivo || '';
+    const k = c || '__none__';
+    if (!g[k]) g[k] = {n:0, subs:{}};
+    g[k].n++;
+    if (c) { const sb = r.sub || ''; if (sb) g[k].subs[sb] = (g[k].subs[sb]||0) + 1; }
+  });
+  if (modalCat && !g[modalCat]) modalCat = null;   // la categoría elegida ya no existe en este período
+  const order = Object.keys(CATS).filter(c => c !== '' && g[c]).sort((a,b) => g[b].n - g[a].n);
+  const pct = n => total ? Math.round(n/total*100) : 0;
+  const card = (key, name, n, col, soft, extra) =>
+    `<div class="msc${modalCat===key||(key==='__all__'&&!modalCat)?' on':''}" data-cat="${key}" style="--k:${col};--ks:${soft};"
+       onclick="setModalCat(this.dataset.cat)" ondblclick="openStatsFromModal()" title="Clic: filtrar · Doble clic: ver desglose en Estadísticas">
+       <div class="msc-t"><i class="msc-d"></i>${name}</div>
+       <div class="msc-n"><b>${n}</b><span>${pct(n)}%</span></div>
+       <div class="msc-bar"><span style="width:${pct(n)}%"></span></div>
+       ${extra}
+     </div>`;
+  let html = card('__all__','Todos',total,'#1a3c78','#E8F0FF',`<span class="msc-sub none">${order.length} motivo${order.length===1?'':'s'}</span>`);
+  order.forEach(c => {
+    const subs = Object.entries(g[c].subs).sort((a,b)=>b[1]-a[1]);
+    const chips = subs.slice(0,2).map(([sb,n]) => `<span class="msc-sub">${sb} · ${n}</span>`).join('')
+                + (subs.length>2 ? `<span class="msc-sub none">+${subs.length-2} más</span>` : '')
+                || `<span class="msc-sub none">sin submotivo</span>`;
+    const col = CAT_COLOR[c] || '#8791A3';
+    html += card(c, (CAT_ICON[c]?CAT_ICON[c]+' ':'')+c, g[c].n, col, col+'22', chips);
+  });
+  const sin = g['__none__'] ? g['__none__'].n : 0;
+  html += card('__none__','✏️ Sin motivo',sin, sin?'#C2602A':'#1F8A60', sin?'#FFE9DC':'#E1F5EC',
+    sin ? '<span class="msc-sub">Falta etiquetar</span>' : '<span class="msc-sub">Todo etiquetado</span>');
+  el.innerHTML = `<div class="ms-head"><span class="ms-title">Pickeos por motivo</span>
+      <span class="ms-hint"><b>${total}</b> registros · clic: filtrar la tabla · doble clic: desglose en Estadísticas</span></div>
+    <div class="ms-cards">${html}</div>`;
+}
+
+function setModalCat(k) {
+  modalCat = (k==='__all__' || modalCat===k) ? null : k;
+  renderModal();
+}
+
+// Doble clic en una tarjeta → Estadísticas, en el período equivalente y con el depósito desplegado
+function openStatsFromModal() {
+  const dep = modalDep;
+  const map = {ayer:'semana', semana:'semana', mes:'mes', 'mes-pick':'mes', todo:'todo'};
+  const tab = map[activeTab] || 'semana';
+  closeModal();
+  openStatsModal();
+  setSmTab(tab);
+  setTimeout(() => {
+    const id = 'sm-dep-' + dep;
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.style.display === 'none') toggleSmDep(id);
+    el.scrollIntoView({behavior:'smooth', block:'start'});
+  }, 450);
+}
+
 function renderModal() {
   if (!modalDep) return;
   let filtered = records.filter(r => r.dep === modalDep);
@@ -1656,6 +1741,8 @@ function renderModal() {
     const m = getMesPick('modal-mes-picker');
     if (m) filtered = filtered.filter(r => r.fecha && r.fecha.slice(0,7) === m);
   }
+  renderModalSummary(filtered);
+  if (modalCat) filtered = filtered.filter(r => modalCat==='__none__' ? !(r.cat||r.motivo) : (r.cat||r.motivo||'')===modalCat);
   const q=document.getElementById('modal-search').value.trim().toUpperCase();
   if(q) filtered=filtered.filter(r=>r.sku.includes(q)||(r.usuario||'').toUpperCase().includes(q));
   // sin motivo primero, luego por SKU y cliente (agrupa repetidos para etiquetar más rápido)
