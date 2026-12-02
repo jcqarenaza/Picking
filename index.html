@@ -215,7 +215,7 @@ label{font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--te
 .tab-btn.active{background:var(--mc,var(--blue));color:#fff;border-color:transparent;font-weight:700;}
 .tab-search{margin-left:auto;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Figtree',sans-serif;font-size:.85rem;padding:5px 10px;outline:none;width:160px;transition:border .2s;border-radius:4px;}
 .tab-search:focus{border-color:var(--mc,var(--blue));}
-.modal-body{overflow-y:auto;flex:1;}
+.modal-body{overflow-y:auto;flex:1;padding-bottom:260px;scroll-behavior:smooth;}
 .modal-body::-webkit-scrollbar{width:4px;}
 .modal-body::-webkit-scrollbar-thumb{background:var(--border);}
 .modal-table{width:100%;border-collapse:collapse;font-size:.88rem;}
@@ -460,8 +460,8 @@ header.top3{display:flex;gap:24px;align-items:center;justify-content:space-betwe
       </select>
       <input class="tab-search" id="modal-search" type="text" placeholder="Buscar SKU..." oninput="renderModal()">
     </div>
-    <div class="modal-sum" id="modal-sum"></div>
     <div class="modal-body">
+      <div class="modal-sum" id="modal-sum"></div>
       <table class="modal-table">
         <thead><tr><th>Fecha</th><th>SKU</th><th>Pick en 0</th><th>Usuario</th><th>Cliente</th><th>Motivo / Obs.</th></tr></thead>
         <tbody id="modal-tbody"></tbody>
@@ -1843,7 +1843,17 @@ function renderObsThread(arr, compact=false) {
 
 function toggleInlineEdit(id) {
   const el=document.getElementById('ie-'+id);
-  if(el) el.classList.toggle('open');
+  if(!el) return;
+  el.classList.toggle('open');
+  if(el.classList.contains('open')){
+    const body=el.closest('.modal-body'), tr=el.closest('tr');
+    if(body && tr){
+      const th=body.querySelector('thead th');
+      const off=(th?th.offsetHeight:0)+6;
+      const top=tr.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop-off;
+      body.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+    }
+  }
 }
 
 function ieChangeCat(id) {
