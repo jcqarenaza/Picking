@@ -1672,7 +1672,7 @@ function renderModalSummary(list) {
        <div class="msc-bar"><span style="width:${pct(n)}%"></span></div>
        ${extra}
      </div>`;
-  let html = card('__all__','Todos',total,'#1a3c78','#E8F0FF',`<span class="msc-sub none">${order.length} motivo${order.length===1?'':'s'}</span>`);
+  let html = '';
   order.forEach(c => {
     const subs = Object.entries(g[c].subs).sort((a,b)=>b[1]-a[1]);
     const chips = subs.slice(0,2).map(([sb,n]) => `<span class="msc-sub">${sb} · ${n}</span>`).join('')
@@ -1682,10 +1682,9 @@ function renderModalSummary(list) {
     html += card(c, (CAT_ICON[c]?CAT_ICON[c]+' ':'')+c, g[c].n, col, col+'22', chips);
   });
   const sin = g['__none__'] ? g['__none__'].n : 0;
-  html += card('__none__','✏️ Sin motivo',sin, sin?'#C2602A':'#1F8A60', sin?'#FFE9DC':'#E1F5EC',
-    sin ? '<span class="msc-sub">Falta etiquetar</span>' : '<span class="msc-sub">Todo etiquetado</span>');
+  if (sin) html += card('__none__','✏️ Sin motivo',sin,'#C2602A','#FFE9DC','<span class="msc-sub">Falta etiquetar</span>');
   el.innerHTML = `<div class="ms-head"><span class="ms-title">Pickeos por motivo</span>
-      <span class="ms-hint"><b>${total}</b> registros · clic: filtrar la tabla · doble clic: desglose en Estadísticas</span></div>
+      <span class="ms-hint"><b>${total}</b> registros · clic: filtrar (otro clic: quitar filtro) · doble clic: desglose en Estadísticas</span></div>
     <div class="ms-cards">${html}</div>`;
 }
 
