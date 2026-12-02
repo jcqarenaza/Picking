@@ -215,7 +215,8 @@ label{font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--te
 .tab-btn.active{background:var(--mc,var(--blue));color:#fff;border-color:transparent;font-weight:700;}
 .tab-search{margin-left:auto;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Figtree',sans-serif;font-size:.85rem;padding:5px 10px;outline:none;width:160px;transition:border .2s;border-radius:4px;}
 .tab-search:focus{border-color:var(--mc,var(--blue));}
-.modal-body{overflow-y:auto;flex:1;padding-bottom:260px;scroll-behavior:smooth;}
+.modal-body{overflow-y:auto;flex:1;scroll-behavior:smooth;}
+.modal-body.editing{padding-bottom:300px;}
 .modal-body::-webkit-scrollbar{width:4px;}
 .modal-body::-webkit-scrollbar-thumb{background:var(--border);}
 .modal-table{width:100%;border-collapse:collapse;font-size:.88rem;}
@@ -1076,8 +1077,8 @@ function renderDepCards() {
             const bg  = ok ? 'var(--ok-lt)' : warn ? 'var(--warn-lt)' : 'var(--alert-lt)';
             const fg  = ok ? 'var(--ok)'    : warn ? 'var(--warn)'    : 'var(--alert)';
             const txt = ok ? 'ok' : n + ' en 0';
-            const sinEtiq = depRecs.filter(r=>!r.cat).length;
-            const badge = sinEtiq > 0 ? `<span class="dep-status-pill" style="margin-left:6px;background:var(--warn-lt);color:var(--warn);" title="Artículos sin motivo etiquetado">✏ ${sinEtiq}</span>` : '';
+            const sinEtiq = depRecs.filter(r=>!(r.cat||r.motivo)).length;
+            const badge = sinEtiq > 0 ? `<span class="dep-status-pill" style="margin-left:6px;background:var(--warn-lt);color:var(--warn);" title="Artículos sin motivo en todo el historial (abrí el depósito → TODOS para verlos)">✏ ${sinEtiq}</span>` : '';
             return `<span class="dep-status-pill" style="background:${bg};color:${fg};">${txt}</span>${badge}`;
           })()}
         </div>
@@ -1605,7 +1606,7 @@ function openModal(dep) {
     const bgColor  = px1000===0?'rgba(72,187,120,.15)':px1000<=5?'rgba(214,158,46,.15)':'rgba(229,62,62,.15)';
     const txColor  = px1000===0?'#1F8A60':px1000<=5?'#C2602A':'#D9604A';
     efBar.innerHTML = `<span style="font-size:.7rem;color:#8791A3;font-family:'JetBrains Mono',monospace;letter-spacing:.5px;">PICKS x1000 (ayer)</span>
-      <span style="background:${bgColor};color:${txColor};font-weight:700;font-size:.9rem;padding:3px 12px;border-radius:4px;font-family:'JetBrains Mono',monospace;">${px1000}</span>`;
+      <span title="Unidades en 0 cada 1000 unidades pickeadas (dato de eficiencia). No es lo mismo que las unidades en 0 de la tarjeta." style="background:${bgColor};color:${txColor};font-weight:700;font-size:.9rem;padding:3px 12px;border-radius:4px;font-family:'JetBrains Mono',monospace;">${px1000}</span>`;
     efBar.style.display = 'flex';
   } else if (efBar) {
     efBar.style.display = 'none';
@@ -1711,6 +1712,7 @@ function openStatsFromModal() {
 }
 
 function renderModal() {
+  { const mb=document.querySelector('.modal-body'); if(mb && !mb.querySelector('.inline-edit.open')) mb.classList.remove('editing'); }
   if (!modalDep) return;
   let filtered = records.filter(r => r.dep === modalDep);
 
@@ -1844,6 +1846,8 @@ function toggleInlineEdit(id) {
   const el=document.getElementById('ie-'+id);
   if(!el) return;
   el.classList.toggle('open');
+  const mb=el.closest('.modal-body');
+  if(mb) mb.classList.toggle('editing', !!mb.querySelector('.inline-edit.open'));
   if(el.classList.contains('open')){
     const body=el.closest('.modal-body'), tr=el.closest('tr');
     if(body && tr){
