@@ -202,6 +202,9 @@ label{font-size:.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--te
 /* MODAL */
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,50,.45);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
 .modal-overlay.open{display:flex;}
+/* Con un modal abierto, los gráficos y el logo de atrás se ocultan: evita que extensiones de Chrome ofrezcan "Guardar/Copiar imagen" al hacer clic derecho */
+body:has(#modal-overlay.open) #lineChart, body:has(#modal-overlay.open) #pxChart, body:has(#modal-overlay.open) .top3 img,
+body:has(#stats-modal-overlay[style*="block"]) #lineChart, body:has(#stats-modal-overlay[style*="block"]) #pxChart, body:has(#stats-modal-overlay[style*="block"]) .top3 img{visibility:hidden;}
 .modal{background:var(--surface);border:1px solid var(--border);width:min(960px,96vw);max-height:90vh;display:flex;flex-direction:column;animation:slideUp .2s ease;border-radius:14px;box-shadow:0 8px 32px rgba(10,20,50,.18);}
 @keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 .modal-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--blue-lt);border-radius:14px 14px 0 0;}
